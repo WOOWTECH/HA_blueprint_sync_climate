@@ -1,0 +1,99 @@
+# SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
+
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1+-blue.svg)](https://www.home-assistant.io/)
+[![Blueprint](https://img.shields.io/badge/Blueprint-Automation-green.svg)](https://www.home-assistant.io/docs/automation/using_blueprints/)
+
+將多個 Climate 實體進行雙向同步。當任一 Climate 的 HVAC 動作改變時，會自動同步 HVAC 模式、目標溫度及風量模式至其他所選的 Climate 實體。
+
+## 功能特色
+
+- **雙向同步**：任一 Climate 變更時，自動同步至其他 Climate
+- **HVAC 動作映射**：
+  - `cooling` → `cool`
+  - `heating` → `heat`
+  - `idle` / `off` → `off`
+- **完整同步項目**：
+  - HVAC 模式
+  - 目標溫度
+  - 風量模式
+- **防止無限迴圈**：內建 context 檢查機制
+- **額外條件支援**：可選配全域條件限制同步行為
+
+## 安裝方式
+
+### 方法一：手動安裝
+
+1. 將 `sync_climate.yaml` 複製到 Home Assistant 的 blueprints 目錄：
+   ```
+   /config/blueprints/automation/your_folder/sync_climate.yaml
+   ```
+
+2. 重新載入 Automations 或重啟 Home Assistant
+
+### 方法二：透過 URL 匯入
+
+1. 前往 **設定** → **自動化與場景** → **藍圖**
+2. 點擊 **匯入藍圖**
+3. 輸入 blueprint 的 URL
+
+## 使用方式
+
+1. 前往 **設定** → **自動化與場景** → **自動化**
+2. 點擊 **建立自動化**
+3. 選擇 **SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）**
+4. 在 **Climate 列表** 中選擇要同步的 Climate 實體（至少 2 個）
+5. （選填）展開 **額外全域條件** 設定條件
+6. 儲存自動化
+
+## 輸入參數
+
+| 參數 | 說明 | 必填 |
+|------|------|------|
+| **Climate 列表** | 選擇要同步的 Climate 實體（複選） | 是 |
+| **額外全域條件** | 可新增任意條件類型限制同步行為 | 否 |
+
+## 運作原理
+
+```
+Climate A 變更 → 觸發自動化 → 檢查 hvac_action
+                                    ↓
+                            hvac_action 對映 hvac_mode
+                                    ↓
+                            同步至 Climate B, C...
+                            (模式 + 溫度 + 風量)
+```
+
+### HVAC 動作對映表
+
+| hvac_action | 對映 hvac_mode |
+|-------------|----------------|
+| `cooling`   | `cool`         |
+| `heating`   | `heat`         |
+| `idle`      | `off`          |
+| `off`       | `off`          |
+
+## 注意事項
+
+1. **至少選擇 2 個 Climate 實體**才能進行同步
+2. 同步是基於 **hvac_action** 變化觸發，非 **hvac_mode**
+3. 部分 Climate 設備可能不支援某些 hvac_mode
+4. 建議在測試環境中先行驗證同步行為
+
+## 技術規格
+
+- **模式**：`restart`（新觸發會取消進行中的執行）
+- **超出處理**：`silent`（靜默處理超出限制）
+- **版本**：v25.07.3
+
+## 相容性
+
+- Home Assistant 2024.1 或更新版本
+- 支援所有標準 Climate 整合
+
+## 授權條款
+
+MIT License
+
+---
+
+**作者**：WOOW TECH CO., LTD.

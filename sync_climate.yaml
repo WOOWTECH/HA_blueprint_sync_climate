@@ -1,18 +1,36 @@
 # ===================================================================
 #  SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
-#  v25.07.2
+#  v25.07.3
 # ===================================================================
 blueprint:
   name: SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
+  description: >
+    將多個 Climate 實體進行雙向同步。當任一 Climate 的 HVAC 動作改變時，
+    會自動同步 HVAC 模式、目標溫度及風量模式至其他所選的 Climate 實體。
+    支援 cooling → cool, heating → heat, idle/off → off 的動作映射。
   domain: automation
 
   input:
     sync_entities:
       name: Climate 列表
+      description: 選擇要同步的 Climate 實體
       selector:
         entity:
           domain: climate
           multiple: true
+
+    # ─── 額外全域條件 (選填) ──────────────────
+    global_conditions_settings:
+      name: 額外全域條件 (選填)
+      icon: mdi:earth
+      collapsed: true
+      input:
+        global_conditions:
+          name: 額外全域條件
+          description: 可新增任意條件類型，如：狀態條件、數值條件、範本條件、裝置條件等
+          default: []
+          selector:
+            condition: {}
 
 mode: restart
 max_exceeded: silent
@@ -48,6 +66,8 @@ condition:
   # 避免循環；並且只在 hvac 對映成功時才動作
   - "{{ trigger.to_state.context.id != this.context.id }}"
   - "{{ hvac != '' }}"
+  # ─── 額外全域條件 ──────────────────
+  - condition: !input global_conditions
 
 action:
   # ── 同步 HVAC 模式 / 開關 ──

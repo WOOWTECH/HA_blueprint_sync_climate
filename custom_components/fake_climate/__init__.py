@@ -1,0 +1,39 @@
+"""Fake Climate custom component for testing."""
+from __future__ import annotations
+
+import logging
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
+
+_LOGGER = logging.getLogger(__name__)
+
+DOMAIN = "fake_climate"
+PLATFORMS = [Platform.CLIMATE]
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up the Fake Climate component."""
+    hass.data.setdefault(DOMAIN, {})
+
+    # Load climate platform
+    hass.async_create_task(
+        hass.helpers.discovery.async_load_platform(
+            Platform.CLIMATE, DOMAIN, {}, config
+        )
+    )
+
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Set up Fake Climate from a config entry."""
+    hass.data.setdefault(DOMAIN, {})
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Unload a config entry."""
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
