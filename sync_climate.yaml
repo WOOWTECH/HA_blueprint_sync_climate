@@ -1,0 +1,84 @@
+# ===================================================================
+#  SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
+#  v25.07.2
+# ===================================================================
+blueprint:
+  name: SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
+  domain: automation
+
+  input:
+    sync_entities:
+      name: Climate 列表
+      selector:
+        entity:
+          domain: climate
+          multiple: true
+
+mode: restart
+max_exceeded: silent
+
+trigger:
+  - platform: state
+    entity_id: !input sync_entities
+
+variables:
+  all_climates: !input sync_entities
+  src: "{{ trigger.entity_id }}"
+
+  # 來源動作：cooling / heating / idle / off / unknown
+  raw_action: "{{ state_attr(src, 'hvac_action') | default('') | lower | trim }}"
+
+  # 對映表：動作 ➜ 合法 hvac_mode
+  hvac_map: >
+    {{
+      {
+        'cooling': 'cool',
+        'heating': 'heat',
+        'idle': 'off',
+        'off': 'off'
+      }
+    }}
+
+  hvac: "{{ hvac_map.get(raw_action, '') }}"   # 對映失敗 → 空字串
+  temp: "{{ state_attr(src, 'temperature') }}"
+  fan_mode: "{{ state_attr(src, 'fan_mode') }}"
+  targets: "{{ all_climates | reject('equalto', src) | list }}"
+
+condition:
+  # 避免循環；並且只在 hvac 對映成功時才動作
+  - "{{ trigger.to_state.context.id != this.context.id }}"
+  - "{{ hvac != '' }}"
+
+action:
+  # ── 同步 HVAC 模式 / 開關 ──
+  - choose:
+      - conditions: "{{ hvac == 'off' }}"
+        sequence:
+          - service: climate.turn_off
+            target:
+              entity_id: "{{ targets }}"
+      - conditions: "{{ hvac != 'off' }}"
+        sequence:
+          - service: climate.set_hvac_mode
+            target:
+              entity_id: "{{ targets }}"
+            data:
+              hvac_mode: "{{ hvac }}"
+
+  # ── 同步目標溫度（若存在） ──
+  - if: "{{ temp is not none }}"
+    then:
+      - service: climate.set_temperature
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          temperature: "{{ temp }}"
+
+  # ── 同步風量模式（若存在） ──
+  - if: "{{ fan_mode is not none }}"
+    then:
+      - service: climate.set_fan_mode
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          fan_mode: "{{ fan_mode }}"
