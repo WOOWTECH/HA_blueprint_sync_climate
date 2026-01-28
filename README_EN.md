@@ -27,7 +27,7 @@ Synchronize multiple Climate entities bidirectionally. When any Climate's state 
 
 1. Copy `sync_climate.yaml` to Home Assistant's blueprints directory:
    ```
-   /config/blueprints/automation/your_folder/sync_climate.yaml
+   /config/blueprints/automation/woowtech/sync_climate.yaml
    ```
 
 2. Reload Automations or restart Home Assistant
@@ -88,7 +88,6 @@ Climate A changes → Trigger automation → Check HVAC mode
 
 - **Mode**: `restart` (new triggers cancel in-progress execution)
 - **Max Exceeded**: `silent` (silently handle rate limiting)
-- **Version**: v25.07.6
 
 ## Compatibility
 

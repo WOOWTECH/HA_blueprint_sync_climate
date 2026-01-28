@@ -27,7 +27,7 @@
 
 1. 將 `sync_climate.yaml` 複製到 Home Assistant 的 blueprints 目錄：
    ```
-   /config/blueprints/automation/your_folder/sync_climate.yaml
+   /config/blueprints/automation/woowtech/sync_climate.yaml
    ```
 
 2. 重新載入 Automations 或重啟 Home Assistant
@@ -36,7 +36,8 @@
 
 1. 前往 **設定** → **自動化與場景** → **藍圖**
 2. 點擊 **匯入藍圖**
-3. 輸入 blueprint 的 URL
+3. 輸入藍圖 URL： https://github.com/WOOWTECH/HA_blueprint_sync_climate/blob/main/sync_climate.yaml
+
 
 ## 使用方式
 
@@ -88,7 +89,6 @@ Climate A 變更 → 觸發自動化 → 檢查 HVAC 模式
 
 - **模式**：`restart`（新觸發會取消進行中的執行）
 - **超出處理**：`silent`（靜默處理超出限制）
-- **版本**：v25.07.6
 
 ## 相容性
 
