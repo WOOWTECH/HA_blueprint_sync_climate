@@ -1,21 +1,23 @@
-# SYNC | Multi-Climate Bidirectional Sync (HVAC Action → Mode + Temperature + Fan)
+# SYNC | Multi-Climate Bidirectional Sync (Full Attribute Sync)
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1+-blue.svg)](https://www.home-assistant.io/)
 [![Blueprint](https://img.shields.io/badge/Blueprint-Automation-green.svg)](https://www.home-assistant.io/docs/automation/using_blueprints/)
 
-Synchronize multiple Climate entities bidirectionally. When any Climate's HVAC action changes, it automatically syncs HVAC mode, target temperature, and fan mode to all other selected Climate entities.
+Synchronize multiple Climate entities bidirectionally. When any Climate's state changes, it automatically syncs HVAC mode and all attributes to all other selected Climate entities.
 
 ## Features
 
 - **Bidirectional Sync**: When any Climate changes, automatically sync to other Climates
-- **HVAC Action Mapping**:
-  - `cooling` → `cool`
-  - `heating` → `heat`
-  - `idle` / `off` → `off`
+- **Complete HVAC Mode Support**: Supports all official Home Assistant HVAC modes (off, heat, cool, heat_cool, auto, dry, fan_only)
 - **Complete Sync Items**:
   - HVAC mode
   - Target temperature
   - Fan mode
+  - Swing mode
+  - Horizontal swing mode
+  - Preset mode
+  - Target humidity
+  - Temperature range (target_temp_high / target_temp_low for heat_cool mode)
 - **Infinite Loop Prevention**: Built-in context checking mechanism
 - **Additional Conditions Support**: Optional global conditions to restrict sync behavior
 
@@ -40,7 +42,7 @@ Synchronize multiple Climate entities bidirectionally. When any Climate's HVAC a
 
 1. Go to **Settings** → **Automations & Scenes** → **Automations**
 2. Click **Create Automation**
-3. Select **SYNC | Multi-Climate Bidirectional Sync (HVAC Action → Mode + Temperature + Fan)**
+3. Select **SYNC | Multi-Climate Bidirectional Sync (Full Attribute Sync)**
 4. Select Climate entities to sync in **Climate List** (at least 2)
 5. (Optional) Expand **Additional Global Conditions** to set conditions
 6. Save the automation
@@ -55,27 +57,30 @@ Synchronize multiple Climate entities bidirectionally. When any Climate's HVAC a
 ## How It Works
 
 ```
-Climate A changes → Trigger automation → Check hvac_action
+Climate A changes → Trigger automation → Check HVAC mode
                                               ↓
-                                    Map hvac_action to hvac_mode
+                                    Validate as valid hvac_mode
                                               ↓
                                     Sync to Climate B, C...
-                                    (mode + temperature + fan)
+                                    (mode + temp + fan + swing + preset + humidity...)
 ```
 
-### HVAC Action Mapping Table
+### Supported HVAC Modes
 
-| hvac_action | Mapped hvac_mode |
-|-------------|------------------|
-| `cooling`   | `cool`           |
-| `heating`   | `heat`           |
-| `idle`      | `off`            |
-| `off`       | `off`            |
+| hvac_mode     | Description |
+|---------------|-------------|
+| `off`         | Off |
+| `heat`        | Heating |
+| `cool`        | Cooling |
+| `heat_cool`   | Auto heat/cool (supports temperature range) |
+| `auto`        | Full auto |
+| `dry`         | Dehumidifying |
+| `fan_only`    | Fan only mode |
 
 ## Important Notes
 
 1. **Select at least 2 Climate entities** for synchronization to work
-2. Sync triggers based on **hvac_action** changes, not **hvac_mode**
+2. Sync triggers based on **entity state (hvac_mode)** changes
 3. Some Climate devices may not support certain hvac_modes
 4. Recommended to test sync behavior in a test environment first
 
@@ -83,7 +88,7 @@ Climate A changes → Trigger automation → Check hvac_action
 
 - **Mode**: `restart` (new triggers cancel in-progress execution)
 - **Max Exceeded**: `silent` (silently handle rate limiting)
-- **Version**: v25.07.3
+- **Version**: v25.07.6
 
 ## Compatibility
 

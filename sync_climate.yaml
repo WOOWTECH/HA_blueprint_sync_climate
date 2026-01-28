@@ -1,13 +1,15 @@
 # ===================================================================
-#  SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
-#  v25.07.3
+#  SYNC｜多 Climate 雙向同步（完整屬性同步）
+#  v25.07.6
 # ===================================================================
 blueprint:
-  name: SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
+  name: SYNC｜多 Climate 雙向同步（完整屬性同步）
   description: >
-    將多個 Climate 實體進行雙向同步。當任一 Climate 的 HVAC 動作改變時，
-    會自動同步 HVAC 模式、目標溫度及風量模式至其他所選的 Climate 實體。
-    支援 cooling → cool, heating → heat, idle/off → off 的動作映射。
+    將多個 Climate 實體進行雙向同步。當任一 Climate 狀態改變時，
+    會自動同步 HVAC 模式及所有屬性至其他所選的 Climate 實體。
+    完整支援所有 HVAC 模式：off, heat, cool, heat_cool, auto, dry, fan_only。
+    同步項目：HVAC 模式、目標溫度、風量模式、擺動模式、水平擺動模式、
+    預設模式、目標濕度、溫度範圍（heat_cool）。
   domain: automation
 
   input:
@@ -43,27 +45,30 @@ variables:
   all_climates: !input sync_entities
   src: "{{ trigger.entity_id }}"
 
-  # 來源動作：cooling / heating / idle / off / unknown
-  raw_action: "{{ state_attr(src, 'hvac_action') | default('') | lower | trim }}"
+  # 來源 HVAC 模式（直接使用實體狀態）
+  src_state: "{{ states(src) }}"
 
-  # 對映表：動作 ➜ 合法 hvac_mode
-  hvac_map: >
-    {{
-      {
-        'cooling': 'cool',
-        'heating': 'heat',
-        'idle': 'off',
-        'off': 'off'
-      }
-    }}
+  # 有效的 HVAC 模式列表（HA 官方標準）
+  valid_modes: "{{ ['off', 'heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only'] }}"
 
-  hvac: "{{ hvac_map.get(raw_action, '') }}"   # 對映失敗 → 空字串
+  # 若狀態為有效模式則使用，否則空字串（不觸發同步）
+  hvac: "{{ src_state if src_state in valid_modes else '' }}"
+
   temp: "{{ state_attr(src, 'temperature') }}"
   fan_mode: "{{ state_attr(src, 'fan_mode') }}"
+
+  # ─── 擴展屬性 ───
+  swing_mode: "{{ state_attr(src, 'swing_mode') }}"
+  swing_horizontal_mode: "{{ state_attr(src, 'swing_horizontal_mode') }}"
+  preset_mode: "{{ state_attr(src, 'preset_mode') }}"
+  humidity: "{{ state_attr(src, 'humidity') }}"
+  target_temp_high: "{{ state_attr(src, 'target_temp_high') }}"
+  target_temp_low: "{{ state_attr(src, 'target_temp_low') }}"
+
   targets: "{{ all_climates | reject('equalto', src) | list }}"
 
 condition:
-  # 避免循環；並且只在 hvac 對映成功時才動作
+  # 避免循環；並且只在 hvac 為有效模式時才動作
   - "{{ trigger.to_state.context.id != this.context.id }}"
   - "{{ hvac != '' }}"
   # ─── 額外全域條件 ──────────────────
@@ -102,3 +107,49 @@ action:
           entity_id: "{{ targets }}"
         data:
           fan_mode: "{{ fan_mode }}"
+
+  # ── 同步擺動模式（若存在） ──
+  - if: "{{ swing_mode is not none }}"
+    then:
+      - service: climate.set_swing_mode
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          swing_mode: "{{ swing_mode }}"
+
+  # ── 同步水平擺動模式（若存在） ──
+  - if: "{{ swing_horizontal_mode is not none }}"
+    then:
+      - service: climate.set_swing_horizontal_mode
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          swing_horizontal_mode: "{{ swing_horizontal_mode }}"
+
+  # ── 同步預設模式（若存在） ──
+  - if: "{{ preset_mode is not none }}"
+    then:
+      - service: climate.set_preset_mode
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          preset_mode: "{{ preset_mode }}"
+
+  # ── 同步目標濕度（若存在） ──
+  - if: "{{ humidity is not none }}"
+    then:
+      - service: climate.set_humidity
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          humidity: "{{ humidity }}"
+
+  # ── 同步溫度範圍（若存在，適用於 heat_cool 模式） ──
+  - if: "{{ target_temp_high is not none and target_temp_low is not none }}"
+    then:
+      - service: climate.set_temperature
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          target_temp_high: "{{ target_temp_high }}"
+          target_temp_low: "{{ target_temp_low }}"

@@ -1,21 +1,23 @@
-# SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）
+# SYNC｜多 Climate 雙向同步（完整屬性同步）
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1+-blue.svg)](https://www.home-assistant.io/)
 [![Blueprint](https://img.shields.io/badge/Blueprint-Automation-green.svg)](https://www.home-assistant.io/docs/automation/using_blueprints/)
 
-將多個 Climate 實體進行雙向同步。當任一 Climate 的 HVAC 動作改變時，會自動同步 HVAC 模式、目標溫度及風量模式至其他所選的 Climate 實體。
+將多個 Climate 實體進行雙向同步。當任一 Climate 狀態改變時，會自動同步 HVAC 模式及所有屬性至其他所選的 Climate 實體。
 
 ## 功能特色
 
 - **雙向同步**：任一 Climate 變更時，自動同步至其他 Climate
-- **HVAC 動作映射**：
-  - `cooling` → `cool`
-  - `heating` → `heat`
-  - `idle` / `off` → `off`
+- **完整 HVAC 模式支援**：支援所有 Home Assistant 官方 HVAC 模式（off, heat, cool, heat_cool, auto, dry, fan_only）
 - **完整同步項目**：
   - HVAC 模式
   - 目標溫度
   - 風量模式
+  - 擺動模式（swing_mode）
+  - 水平擺動模式（swing_horizontal_mode）
+  - 預設模式（preset_mode）
+  - 目標濕度（humidity）
+  - 溫度範圍（target_temp_high / target_temp_low，適用於 heat_cool 模式）
 - **防止無限迴圈**：內建 context 檢查機制
 - **額外條件支援**：可選配全域條件限制同步行為
 
@@ -40,7 +42,7 @@
 
 1. 前往 **設定** → **自動化與場景** → **自動化**
 2. 點擊 **建立自動化**
-3. 選擇 **SYNC｜多 Climate 雙向同步（HVAC 動作→模式＋溫度＋風量）**
+3. 選擇 **SYNC｜多 Climate 雙向同步（完整屬性同步）**
 4. 在 **Climate 列表** 中選擇要同步的 Climate 實體（至少 2 個）
 5. （選填）展開 **額外全域條件** 設定條件
 6. 儲存自動化
@@ -55,27 +57,30 @@
 ## 運作原理
 
 ```
-Climate A 變更 → 觸發自動化 → 檢查 hvac_action
+Climate A 變更 → 觸發自動化 → 檢查 HVAC 模式
                                     ↓
-                            hvac_action 對映 hvac_mode
+                            驗證為有效 hvac_mode
                                     ↓
                             同步至 Climate B, C...
-                            (模式 + 溫度 + 風量)
+                            (模式 + 溫度 + 風量 + 擺動 + 預設 + 濕度...)
 ```
 
-### HVAC 動作對映表
+### 支援的 HVAC 模式
 
-| hvac_action | 對映 hvac_mode |
-|-------------|----------------|
-| `cooling`   | `cool`         |
-| `heating`   | `heat`         |
-| `idle`      | `off`          |
-| `off`       | `off`          |
+| hvac_mode     | 說明 |
+|---------------|------|
+| `off`         | 關閉 |
+| `heat`        | 制熱 |
+| `cool`        | 製冷 |
+| `heat_cool`   | 自動冷暖（可設定溫度範圍）|
+| `auto`        | 全自動 |
+| `dry`         | 除濕 |
+| `fan_only`    | 僅送風 |
 
 ## 注意事項
 
 1. **至少選擇 2 個 Climate 實體**才能進行同步
-2. 同步是基於 **hvac_action** 變化觸發，非 **hvac_mode**
+2. 同步是基於 **實體狀態（hvac_mode）** 變化觸發
 3. 部分 Climate 設備可能不支援某些 hvac_mode
 4. 建議在測試環境中先行驗證同步行為
 
@@ -83,7 +88,7 @@ Climate A 變更 → 觸發自動化 → 檢查 hvac_action
 
 - **模式**：`restart`（新觸發會取消進行中的執行）
 - **超出處理**：`silent`（靜默處理超出限制）
-- **版本**：v25.07.3
+- **版本**：v25.07.6
 
 ## 相容性
 
