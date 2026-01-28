@@ -77,6 +77,47 @@ Climate A changes → Trigger automation → Check HVAC mode
 | `dry`         | Dehumidifying |
 | `fan_only`    | Fan only mode |
 
+### Difference Between hvac_mode and hvac_action
+
+In Home Assistant, Climate entities have two commonly confused attributes:
+
+| Attribute | Description | Controlled By |
+|-----------|-------------|---------------|
+| **hvac_mode** (entity state) | User's desired target mode | User |
+| **hvac_action** | Device's current actual action | Device |
+
+#### Example
+
+```
+User sets AC to "auto" mode
+├── hvac_mode = "auto"     ← User's intent
+└── hvac_action = "idle"   ← Device is idle (waiting for temperature change)
+
+When room temperature rises:
+├── hvac_mode = "auto"     ← Still in auto mode
+└── hvac_action = "cooling" ← Device starts cooling
+```
+
+#### Why This Blueprint Uses hvac_mode
+
+**Wrong approach (using hvac_action):**
+```
+User sets Climate A to "auto" mode
+→ hvac_action = "idle" (device is idle)
+→ Blueprint maps "idle" to "off"
+→ Other Climates are turned OFF ❌
+```
+
+**Correct approach (using hvac_mode):**
+```
+User sets Climate A to "auto" mode
+→ hvac_mode = "auto" (user's intent)
+→ Blueprint syncs "auto" mode
+→ Other Climates are also set to "auto" ✅
+```
+
+This blueprint uses the entity state (hvac_mode) directly for synchronization, ensuring it syncs the **user's intended setting** rather than the device's temporary action state.
+
 ## Important Notes
 
 1. **Select at least 2 Climate entities** for synchronization to work

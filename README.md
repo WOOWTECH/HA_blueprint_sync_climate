@@ -78,6 +78,47 @@ Climate A 變更 → 觸發自動化 → 檢查 HVAC 模式
 | `dry`         | 除濕 |
 | `fan_only`    | 僅送風 |
 
+### hvac_mode 與 hvac_action 的差異
+
+在 Home Assistant 中，Climate 實體有兩個容易混淆的屬性：
+
+| 屬性 | 說明 | 控制者 |
+|------|------|--------|
+| **hvac_mode**（實體狀態） | 使用者設定的目標模式 | 使用者 |
+| **hvac_action** | 設備目前的實際動作 | 設備 |
+
+#### 範例說明
+
+```
+使用者將空調設為 "auto" 模式
+├── hvac_mode = "auto"     ← 使用者的意圖
+└── hvac_action = "idle"   ← 設備目前待機中（等待溫度變化）
+
+當室溫上升時：
+├── hvac_mode = "auto"     ← 仍是 auto 模式
+└── hvac_action = "cooling" ← 設備開始製冷
+```
+
+#### 為何本藍圖使用 hvac_mode？
+
+**錯誤做法（使用 hvac_action）：**
+```
+使用者設定 Climate A 為 "auto" 模式
+→ hvac_action = "idle"（設備待機）
+→ 藍圖將 "idle" 對應為 "off"
+→ 其他 Climate 被關閉 ❌
+```
+
+**正確做法（使用 hvac_mode）：**
+```
+使用者設定 Climate A 為 "auto" 模式
+→ hvac_mode = "auto"（使用者意圖）
+→ 藍圖同步 "auto" 模式
+→ 其他 Climate 也設為 "auto" ✅
+```
+
+本藍圖直接使用實體狀態（hvac_mode）進行同步，確保同步的是**使用者的設定意圖**，而非設備的暫時動作狀態。
+
 ## 注意事項
 
 1. **至少選擇 2 個 Climate 實體**才能進行同步
